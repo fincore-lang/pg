@@ -2,7 +2,7 @@
 // - SCRAM-SHA-256 (RFC 5802 / RFC 7677: HMAC-SHA-256 + PBKDF2-HMAC-SHA-256)
 // - MD5 password auth (RFC 1321)
 // 100% Layer-2 total, zero heap allocation.
-package pg
+package pg with Net, Div
 
 import (
 	"std/crypto/sha256"

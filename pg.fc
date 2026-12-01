@@ -1,7 +1,7 @@
 // Package pg implements a pure-FinCore, zero-GC, zero-libc PostgreSQL v3.0
 // wire-protocol client (trust, cleartext, MD5, and SCRAM-SHA-256 auth;
 // pipelined Extended Query Protocol; zero-copy streaming rows; scoped Open & WithTx).
-package pg
+package pg with Net, Div
 
 import (
 	"std/sql"
