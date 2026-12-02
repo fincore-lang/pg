@@ -18,20 +18,20 @@ func hmacSHA256(key const []byte, msg const []byte) [32]byte {
 	var kBlock [64]byte
 	if len(key) > 64 {
 		kh := sha256.Sum256(key)
-		for i := usize(0); i < 32; i++ {
-			kBlock[i] = kh[i]
+		for i, b := range kh {
+			kBlock[i] = b
 		}
 	} else {
-		for i := usize(0); i < len(key); i++ {
-			kBlock[i] = key[i]
+		for i, b := range key {
+			kBlock[i] = b
 		}
 	}
 
 	var ipad [64]byte
 	var opad [64]byte
-	for i := usize(0); i < 64; i++ {
-		ipad[i] = kBlock[i] ^ 0x36
-		opad[i] = kBlock[i] ^ 0x5c
+	for i, kb := range kBlock {
+		ipad[i] = kb ^ 0x36
+		opad[i] = kb ^ 0x5c
 	}
 
 	inner := sha256.New()
@@ -54,8 +54,8 @@ func pbkdf2SHA256(password const []byte, salt const []byte, iterations u32) ([32
 	}
 	var salt1 [132]byte
 	sl := len(salt)
-	for i := usize(0); i < sl; i++ {
-		salt1[i] = salt[i]
+	for i, b := range salt {
+		salt1[i] = b
 	}
 	salt1[sl] = 0
 	salt1[sl+1] = 0
@@ -63,13 +63,13 @@ func pbkdf2SHA256(password const []byte, salt const []byte, iterations u32) ([32
 	salt1[sl+3] = 1
 
 	u := hmacSHA256(password, salt1[:sl+4])
-	for i := usize(0); i < 32; i++ {
-		out[i] = u[i]
+	for i, b := range u {
+		out[i] = b
 	}
 	for it := u32(1); it < iterations; it++ {
 		u = hmacSHA256(password, u[:])
-		for i := usize(0); i < 32; i++ {
-			out[i] ^= u[i]
+		for i, b := range u {
+			out[i] ^= b
 		}
 	}
 	return out, true
