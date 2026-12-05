@@ -98,7 +98,7 @@ func appendConstBytes(dst []byte, pos usize, src const []byte) usize {
 }
 
 func appendStr(dst []byte, pos usize, s string) usize {
-	return appendConstBytes(dst, pos, strView(s))
+	return appendConstBytes(dst, pos, const []byte(s))
 }
 
 // generateNonce produces a printable base64 client nonce from a seed value.
@@ -200,9 +200,9 @@ func (st *scramState) processServerFirst(password const []byte, serverFirst cons
 		return 0, ErrParse
 	}
 
-	clientKey := hmacSHA256(saltedPass[:], strView("Client Key"))
+	clientKey := hmacSHA256(saltedPass[:], const []byte("Client Key"))
 	storedKey := sha256.Sum256(clientKey[:])
-	serverKey := hmacSHA256(saltedPass[:], strView("Server Key"))
+	serverKey := hmacSHA256(saltedPass[:], const []byte("Server Key"))
 
 	// client-final-message-without-proof = "c=biws,r=<fullNonce>"
 	var cFinalNoProof [160]byte

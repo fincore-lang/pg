@@ -39,7 +39,7 @@ func wAppend(dst []byte, pos usize, src const []byte) usize {
 }
 
 func wAppendStr(dst []byte, pos usize, s string) usize {
-	return wAppend(dst, pos, strView(s))
+	return wAppend(dst, pos, const []byte(s))
 }
 
 func srvWriteAll(conn Conn, data const []byte) error {
@@ -258,14 +258,14 @@ driver func handlePGConn(
 		cFirst := mp[18:mlen]
 		cFirstBare := cFirst[3:] // strip "n,,"
 		// Extract client nonce after ",r="
-		rPos, rOk := strings.Index(cFirstBare, strView(",r="))
+		rPos, rOk := strings.Index(cFirstBare, const []byte(",r="))
 		if !rOk {
 			return
 		}
 		cNonce := cFirstBare[rPos+3:]
 
 		// Build server-first: "r=<cNonce>SRVNONCE42,s=<b64(salt)>,i=4096"
-		salt := strView("fincore-pg-salt!")
+		salt := const []byte("fincore-pg-salt!")
 		var saltB64 [32]byte
 		sbLen, _ := base64.Encode(saltB64[:], salt)
 		var sFirst [192]byte
@@ -292,7 +292,7 @@ driver func handlePGConn(
 			return
 		}
 		cFinal := mp2[:mlen2]
-		pIdx, pOk := strings.Index(cFinal, strView(",p="))
+		pIdx, pOk := strings.Index(cFinal, const []byte(",p="))
 		if !pOk {
 			return
 		}
@@ -304,10 +304,10 @@ driver func handlePGConn(
 		}
 
 		// Compute expected ClientProof & ServerSignature using password "s3cr3t!"
-		salted := srvPBKDF2(strView("s3cr3t!"), salt, 4096)
-		cKey := srvHMAC(salted[:], strView("Client Key"))
+		salted := srvPBKDF2(const []byte("s3cr3t!"), salt, 4096)
+		cKey := srvHMAC(salted[:], const []byte("Client Key"))
 		stored := sha256.Sum256(cKey[:])
-		sKey := srvHMAC(salted[:], strView("Server Key"))
+		sKey := srvHMAC(salted[:], const []byte("Server Key"))
 
 		var authMsg [640]byte
 		amp := wAppend(authMsg[:], 0, cFirstBare)
@@ -454,7 +454,7 @@ driver func handlePGConn(
 			_ = sendMsg(conn, '2', empty[:])
 		} else if mtype == 'D' {
 			q := curQuery[:curQueryLen]
-			if strings.HasPrefix(q, strView("SELECT")) {
+			if strings.HasPrefix(q, const []byte("SELECT")) {
 				_ = sendUsersRowDesc(conn)
 			} else {
 				var empty [0]byte
@@ -484,7 +484,7 @@ driver func handlePGConn(
 				ep[epos] = 0
 				epos++
 				_ = sendMsg(conn, 'E', ep[:epos])
-			} else if strings.HasPrefix(q, strView("INSERT")) {
+			} else if strings.HasPrefix(q, const []byte("INSERT")) {
 				if lastParamCount == 4 && strings.EqualStr(lastParam0[:lastParam0Len], "1") {
 					_ = sendCmdComplete(conn, "INSERT 0 1")
 				} else {
@@ -497,7 +497,7 @@ driver func handlePGConn(
 				} else {
 					_ = sendCmdComplete(conn, "SELECT 0")
 				}
-			} else if strings.HasPrefix(q, strView("SELECT")) {
+			} else if strings.HasPrefix(q, const []byte("SELECT")) {
 				_ = sendUserRow(conn, "1", "Alice", "t", false, "")
 				_ = sendUserRow(conn, "2", "Bob", "f", true, "systems")
 				_ = sendUserRow(conn, "3", "Carol", "t", true, "fincore")

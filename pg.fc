@@ -345,7 +345,7 @@ func (c *Client) handshake(cfg Config) error with Div {
 				}
 			} else if authType == 3 {
 				// AuthenticationCleartextPassword
-				c.sendPasswordMsg(strView(cfg.Password), true)?
+				c.sendPasswordMsg(const []byte(cfg.Password), true)?
 			} else if authType == 5 {
 				// AuthenticationMD5Password
 				if pl < 8 {
@@ -357,7 +357,7 @@ func (c *Client) handshake(cfg Config) error with Div {
 				salt[2] = payload[6]
 				salt[3] = payload[7]
 				var md5Buf [40]byte
-				mn := md5AuthPassword(strView(cfg.User), strView(cfg.Password), salt, md5Buf[:])
+				mn := md5AuthPassword(const []byte(cfg.User), const []byte(cfg.Password), salt, md5Buf[:])
 				c.sendPasswordMsg(md5Buf[:mn], true)?
 			} else if authType == 10 {
 				// AuthenticationSASL
@@ -365,7 +365,7 @@ func (c *Client) handshake(cfg Config) error with Div {
 					return ErrParse
 				}
 				var cFirst [192]byte
-				cfn := scram.buildClientFirst(strView(cfg.User), seed, cFirst[:])
+				cfn := scram.buildClientFirst(const []byte(cfg.User), seed, cFirst[:])
 				scramStarted = true
 				c.sendSASLInitial(cFirst[:cfn])?
 			} else if authType == 11 {
@@ -374,7 +374,7 @@ func (c *Client) handshake(cfg Config) error with Div {
 					return ErrParse
 				}
 				var cFinal [256]byte
-				cfn := scram.processServerFirst(strView(cfg.Password), payload[4:], cFinal[:])?
+				cfn := scram.processServerFirst(const []byte(cfg.Password), payload[4:], cFinal[:])?
 				c.sendPasswordMsg(cFinal[:cfn], false)?
 			} else if authType == 12 {
 				// AuthenticationSASLFinal
