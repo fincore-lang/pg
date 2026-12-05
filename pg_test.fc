@@ -515,7 +515,8 @@ func TestPostgreSQLWireProtocol(t *testing.T, net Net) with Div {
 		t.Error("ListenTCP failed")
 		return
 	}
-	addr := ln.Addr()
+	var addrBuf [32]byte
+	addr := ln.Addr(addrBuf[:])
 
 	var scramOk Atomic[u64]
 	var md5Ok Atomic[u64]
