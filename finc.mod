@@ -1,3 +1,3 @@
 module github.com/fincore-lang/pg
 
-finc 0.35.0
+finc 0.36.0

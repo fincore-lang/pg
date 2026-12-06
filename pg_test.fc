@@ -53,9 +53,9 @@ func srvWriteAll(conn Conn, data const []byte) error {
 	return nil
 }
 
-driver func srvReadExact(conn *Conn, dst []byte) error {
+func srvReadExact(conn *Conn, dst []byte) error with Guarded {
 	got := usize(0)
-	driver for {
+	for {
 		if got >= len(dst) {
 			return nil
 		}
@@ -188,14 +188,14 @@ func sendUserRow(conn Conn, id string, name string, active string, hasBio bool, 
 // ---------------------------------------------------------------------------
 // Mock PostgreSQL v3.0 Server (verifies SCRAM-SHA-256 + Extended Query + Tx + Terminate)
 
-driver func servePG(
+func servePG(
 	ln Listener,
 	scramOk *Atomic[u64],
 	md5Ok *Atomic[u64],
 	txCommits *Atomic[u64],
 	txRollbacks *Atomic[u64],
 	termSeen *Atomic[u64],
-) {
+) with Guarded {
 	defer ln.Close()
 
 	// Serve 2 connections: #1 uses SCRAM-SHA-256, #2 uses MD5 auth!
@@ -208,7 +208,7 @@ driver func servePG(
 	}
 }
 
-driver func handlePGConn(
+func handlePGConn(
 	conn Conn,
 	connIdx u32,
 	scramOk *Atomic[u64],
@@ -216,7 +216,7 @@ driver func handlePGConn(
 	txCommits *Atomic[u64],
 	txRollbacks *Atomic[u64],
 	termSeen *Atomic[u64],
-) {
+) with Guarded {
 	defer conn.Close()
 
 	// 1. Read StartupMessage
@@ -381,7 +381,7 @@ driver func handlePGConn(
 	var lastParam0Len usize = 0
 	var lastParamCount u16 = 0
 
-	driver for {
+	for {
 		var hdr [5]byte
 		if err := srvReadExact(&conn, hdr[:]); err != nil {
 			return
