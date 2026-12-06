@@ -1,7 +1,7 @@
 // Package pg implements a pure-FinCore, zero-GC, zero-libc PostgreSQL v3.0
 // wire-protocol client (trust, cleartext, MD5, and SCRAM-SHA-256 auth;
 // pipelined Extended Query Protocol; zero-copy streaming rows; scoped Open & WithTx).
-package pg with Net, Div
+package pg with Net, Guarded
 
 import (
 	"std/sql"
@@ -78,7 +78,7 @@ func writeAll(conn *Conn, data const []byte) error {
 // ---------------------------------------------------------------------------
 // Wire framing reader (buffered, zero heap)
 
-func (c *Client) ensureBytes(need usize) error with Div {
+func (c *Client) ensureBytes(need usize) error with Guarded {
 	if need > MaxWireBuf {
 		return ErrArenaFull
 	}
@@ -107,7 +107,7 @@ func (c *Client) ensureBytes(need usize) error with Div {
 }
 
 // readMsg reads one PostgreSQL backend message and returns (msgType, payloadStart, payloadLen, err).
-func (c *Client) readMsg() (byte, usize, usize, error) with Div {
+func (c *Client) readMsg() (byte, usize, usize, error) with Guarded {
 	c.ensureBytes(5)?
 	mtype := c.rbuf[c.rPos]
 	mlen := usize(getBE32(c.rbuf[:], c.rPos+1))
@@ -321,7 +321,7 @@ func (c *Client) sendSASLInitial(cFirst const []byte) error {
 	return writeAll(c.conn, c.wbuf[:p])
 }
 
-func (c *Client) handshake(cfg Config) error with Div {
+func (c *Client) handshake(cfg Config) error with Guarded {
 	sn := c.buildStartup(cfg)
 	writeAll(c.conn, c.wbuf[:sn])?
 
@@ -403,7 +403,7 @@ func (c *Client) handshake(cfg Config) error with Div {
 	}
 }
 
-func (c *Client) sendTerminate() with Div {
+func (c *Client) sendTerminate() with Guarded {
 	var term [5]byte
 	term[0] = 'X'
 	putBE32(term[:], 1, 4)
@@ -415,7 +415,7 @@ func (c *Client) sendTerminate() with Div {
 // Open dials PostgreSQL, authenticates (trust/cleartext/MD5/SCRAM-SHA-256),
 // executes fn with a scoped *Client, and ALWAYS sends Terminate + closes the
 // TCP connection on exit (zero connection leaks by construction).
-func Open(net Net, cfg Config, fn func(*Client) error with Div) error with Div {
+func Open(net Net, cfg Config, fn func(*Client) error with Guarded) error with Guarded {
 	conn := net.DialTCP(cfg.Addr)?
 
 	var client Client
@@ -450,7 +450,7 @@ func (c const *Client) LastError() const *sql.DBError {
 // Simple Query & Pipelined Extended Query Protocol
 
 // ExecSimple runs a Simple Query ('Q') message (ideal for DDL or BEGIN/COMMIT/ROLLBACK).
-func (c *Client) ExecSimple(query string) (sql.Result, error) with Div {
+func (c *Client) ExecSimple(query string) (sql.Result, error) with Guarded {
 	var res sql.Result
 	c.lastErr.Clear()
 	qlen := len(query)
@@ -611,7 +611,7 @@ func (c *Client) buildExtendedPipeline(query string, params const []sql.Param, w
 }
 
 // Exec runs a parameterized statement ($1, $2, ...) via the Extended Query Protocol.
-func (c *Client) Exec(query string, params const []sql.Param) (sql.Result, error) with Div {
+func (c *Client) Exec(query string, params const []sql.Param) (sql.Result, error) with Guarded {
 	var res sql.Result
 	c.lastErr.Clear()
 	wn := c.buildExtendedPipeline(query, params, false)?
@@ -642,7 +642,7 @@ func (c *Client) Query(
 	query string,
 	params const []sql.Param,
 	onRow func(const *sql.Row) bool,
-) (sql.Result, error) with Div {
+) (sql.Result, error) with Guarded {
 	var res sql.Result
 	c.lastErr.Clear()
 	c.schema.Reset()
@@ -692,7 +692,7 @@ func (c *Client) QueryRow(
 	query string,
 	params const []sql.Param,
 	out *sql.RowBuf,
-) (bool, error) with Div {
+) (bool, error) with Guarded {
 	out.Reset()
 	c.lastErr.Clear()
 	c.schema.Reset()
@@ -741,7 +741,7 @@ func (c *Client) QueryRow(
 }
 
 // Ping verifies the PostgreSQL session is alive using an EmptyQuery ('Q' "").
-func (c *Client) Ping() error with Div {
+func (c *Client) Ping() error with Guarded {
 	_ = c.ExecSimple("")?
 	return nil
 }
@@ -753,7 +753,7 @@ func (c *Client) Ping() error with Div {
 // - sends BEGIN
 // - if fn returns nil -> sends COMMIT
 // - if fn returns err != nil -> sends ROLLBACK (shielded) and returns err
-func (c *Client) WithTx(fn func(*Tx) error with Div) error with Div {
+func (c *Client) WithTx(fn func(*Tx) error with Guarded) error with Guarded {
 	_ = c.ExecSimple("BEGIN")?
 	tx := Tx{c: c}
 	fnErr := fn(&tx)
@@ -767,11 +767,11 @@ func (c *Client) WithTx(fn func(*Tx) error with Div) error with Div {
 	return nil
 }
 
-func (tx *Tx) ExecSimple(query string) (sql.Result, error) with Div {
+func (tx *Tx) ExecSimple(query string) (sql.Result, error) with Guarded {
 	return tx.c.ExecSimple(query)
 }
 
-func (tx *Tx) Exec(query string, params const []sql.Param) (sql.Result, error) with Div {
+func (tx *Tx) Exec(query string, params const []sql.Param) (sql.Result, error) with Guarded {
 	return tx.c.Exec(query, params)
 }
 
@@ -779,7 +779,7 @@ func (tx *Tx) Query(
 	query string,
 	params const []sql.Param,
 	onRow func(const *sql.Row) bool,
-) (sql.Result, error) with Div {
+) (sql.Result, error) with Guarded {
 	return tx.c.Query(query, params, onRow)
 }
 
@@ -787,6 +787,6 @@ func (tx *Tx) QueryRow(
 	query string,
 	params const []sql.Param,
 	out *sql.RowBuf,
-) (bool, error) with Div {
+) (bool, error) with Guarded {
 	return tx.c.QueryRow(query, params, out)
 }

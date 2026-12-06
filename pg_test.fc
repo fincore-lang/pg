@@ -509,7 +509,7 @@ driver func handlePGConn(
 	}
 }
 
-func TestPostgreSQLWireProtocol(t *testing.T, net Net) with Div {
+func TestPostgreSQLWireProtocol(t *testing.T, net Net) with Guarded {
 	ln, lerr := net.ListenTCP("127.0.0.1:0")
 	if lerr != nil {
 		t.Error("ListenTCP failed")
@@ -544,12 +544,12 @@ func TestPostgreSQLWireProtocol(t *testing.T, net Net) with Div {
 			Password: "s3cr3t!",
 			Database: "fincore_db",
 		}
-		oerr1 := Open(net, cfg1, driver func(db *Client) error {
+		oerr1 := Open(net, cfg1, func(db *Client) error with Guarded {
 			pidOk = db.BackendPID() == 4242 && db.TxStatus() == 'I'
 			pingOk = db.Ping() == nil
 
 			// Scoped transaction: COMMIT path
-			txErr1 := db.WithTx(driver func(tx *Tx) error {
+			txErr1 := db.WithTx(func(tx *Tx) error with Guarded {
 				params := [4]sql.Param{
 					sql.Int(1),
 					sql.Text("Alice"),
@@ -567,7 +567,7 @@ func TestPostgreSQLWireProtocol(t *testing.T, net Net) with Div {
 			}
 
 			// Scoped transaction: automatic ROLLBACK path on error
-			_ = db.WithTx(driver func(tx *Tx) error {
+			_ = db.WithTx(func(tx *Tx) error with Guarded {
 				_ = tx
 				return ErrParse
 			})
@@ -621,7 +621,7 @@ func TestPostgreSQLWireProtocol(t *testing.T, net Net) with Div {
 		_ = oerr1
 
 		// Session 2: MD5 authentication
-		oerr2 := Open(net, cfg1, driver func(db *Client) error {
+		oerr2 := Open(net, cfg1, func(db *Client) error with Guarded {
 			return db.Ping()
 		})
 		_ = oerr2
