@@ -532,7 +532,7 @@ func TestPostgreSQLWireProtocol(t *testing.T, net Net) with Guarded {
 	var noRowOk bool = false
 	var errCodeOk bool = false
 
-	scope bg := NewFiberScope(2, 16) {
+	scope bg := NewScope(2) {
 		_ = bg.Go(|| {
 			servePG(ln, &scramOk, &md5Ok, &txCommits, &txRollbacks, &termSeen)
 		})
